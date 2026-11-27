@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RumahBudget — Household Budget Planner</title>
+<meta name="description" content="A working household budget site: monthly plan, transactions, savings goals and insights for one Indonesian family. Real figures, fully offline, no tracking.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Rp</div>
+      <div>
+        <h1>RumahBudget</h1>
+        <p class="tagline">One family's money, in one place — plan it, track it, save it</p>
+      </div>
+    </div>
+    <div class="household-badge">
+      <span class="badge" id="householdName">The Santoso Family</span>
+      <span class="badge" id="householdMonth">November 2026</span>
+      <span class="badge">Jakarta, Indonesia</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="sample-note">Sample household — the figures below belong to one fictional Indonesian family of four (two working parents, two school children). Every number is real and consistent across the whole site; change any figure and every total updates.</p>
+
+  <section class="kpis" id="kpis" aria-label="Month at a glance"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab active" data-view="dashboard" role="tab" aria-selected="true">Dashboard</button>
+    <button class="tab" data-view="planner" role="tab" aria-selected="false">Budget Planner</button>
+    <button class="tab" data-view="transactions" role="tab" aria-selected="false">Transactions <span class="count-pill" id="txCount"></span></button>
+    <button class="tab" data-view="goals" role="tab" aria-selected="false">Savings Goals</button>
+    <button class="tab" data-view="insights" role="tab" aria-selected="false">Insights</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active" role="tabpanel" aria-label="Dashboard">
+    <div class="dash-grid">
+      <figure class="card chart-card">
+        <figcaption><h2>Income vs spending vs savings</h2><p>November 2026, in rupiah</p></figcaption>
+        <canvas id="chartFlow" width="560" height="300"></canvas>
+        <p class="chart-note" id="flowNote"></p>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><h2>Where the money went</h2><p>Actual spending by category, November 2026</p></figcaption>
+        <canvas id="chartCats" width="560" height="300"></canvas>
+      </figure>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <h2>Budget health</h2>
+        <div id="budgetHealth"></div>
+      </div>
+      <div class="card">
+        <h2>Latest transactions</h2>
+        <ul class="mini-tx" id="latestTx"></ul>
+        <p><a href="#" class="linklike" data-goto="transactions">See all transactions →</a></p>
+      </div>
+      <div class="card">
+        <h2>Savings goals at a glance</h2>
+        <div id="goalsMini"></div>
+        <p><a href="#" class="linklike" data-goto="goals">Open savings goals →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUDGET PLANNER -->
+  <section id="view-planner" class="view" role="tabpanel" aria-label="Budget planner">
+    <div class="card">
+      <h2>Monthly budget plan</h2>
+      <p class="muted">Planned amounts are editable — click a planned figure, change it, and the totals, the dashboard and the remaining budget update at once. Actual spending comes from the transactions you record.</p>
+      <div class="table-scroll">
+        <table id="planTable">
+          <thead>
+            <tr><th>Category</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Remaining</th><th class="bar-col">Used</th></tr>
+          </thead>
+          <tbody id="planBody"></tbody>
+          <tfoot id="planFoot"></tfoot>
+        </table>
+      </div>
+      <p class="muted" id="planSummary"></p>
+    </div>
+    <div class="card">
+      <h2>Income sources</h2>
+      <p class="muted">What the household earns in a month. Edit a figure to see the whole plan react.</p>
+      <div id="incomeList"></div>
+      <p class="total-line" id="incomeTotal"></p>
+    </div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section id="view-transactions" class="view" role="tabpanel" aria-label="Transactions">
+    <div class="card">
+      <h2>Transactions — November 2026</h2>
+      <p class="muted">Every rupiah in and out, with a running balance. The account started November with <strong id="openingBal"></strong>.</p>
+      <div class="controls">
+        <select id="txFilter" aria-label="Filter by category">
+          <option value="">All categories</option>
+          <option value="income">Income only</option>
+        </select>
+        <select id="txType" aria-label="Filter by type">
+          <option value="">Income + expenses</option>
+          <option value="income">Income</option>
+          <option value="expense">Expenses</option>
+        </select>
+        <input id="txSearch" type="search" placeholder="Search a transaction…" aria-label="Search transactions" autocomplete="off">
+      </div>
+      <div class="table-scroll">
+        <table id="txTable">
+          <thead>
+            <tr><th>Date</th><th>Description</th><th>Category</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th><th></th></tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+          <tfoot id="txFoot"></tfoot>
+        </table>
+      </div>
+      <p class="muted" id="txSummary"></p>
+    </div>
+    <div class="card">
+      <h2>Add a transaction</h2>
+      <form id="addTxForm" class="form-grid">
+        <label>Date <input type="date" id="newDate" value="2026-11-26" required></label>
+        <label>Description <input type="text" id="newDesc" placeholder="e.g. Weekly market" required maxlength="60"></label>
+        <label>Category
+          <select id="newCategory" required></select>
+        </label>
+        <label>Type
+          <select id="newType" required>
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </label>
+        <label>Amount (Rp) <input type="number" id="newAmount" min="1000" step="500" placeholder="150000" required></label>
+        <button type="submit" class="btn primary">Add transaction</button>
+      </form>
+      <p class="muted">Added transactions update the balance, the category totals, the planner and the dashboard immediately. Edits are kept in this browser (local storage); use “Reset to sample data” below to restore the original figures.</p>
+      <p><button id="resetData" class="btn">Reset to sample data</button></p>
+    </div>
+  </section>
+
+  <!-- SAVINGS GOALS -->
+  <section id="view-goals" class="view" role="tabpanel" aria-label="Savings goals">
+    <div class="card">
+      <h2>Savings goals</h2>
+      <p class="muted">Money set aside for a purpose. Total saved across all goals: <strong id="goalsTotal"></strong>. Monthly transfers to goals come from the Savings line of the budget (<strong id="goalsMonthly"></strong> a month).</p>
+      <div class="goal-grid" id="goalGrid"></div>
+    </div>
+    <div class="card">
+      <h2>Motorcycle loan</h2>
+      <p id="loanDetail"></p>
+      <div class="progress" role="progressbar" aria-label="Loan repaid"><div class="progress-fill" id="loanBar"></div></div>
+      <p class="muted" id="loanNote"></p>
+    </div>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section id="view-insights" class="view" role="tabpanel" aria-label="Insights">
+    <div class="card">
+      <h2>What the numbers say</h2>
+      <p class="muted">Every insight below is computed live from the transactions and the plan — change a figure anywhere and these change too.</p>
+      <div class="insight-grid" id="insightGrid"></div>
+    </div>
+    <div class="card">
+      <h2>How this household stays on track</h2>
+      <ol class="rules">
+        <li><strong>Pay yourself first.</strong> The Rp 2,000,000 savings transfer leaves the account on the 1st and the 15th, before discretionary spending happens.</li>
+        <li><strong>One number to watch.</strong> Food is the only category that moves a lot week to week, so the market trips are the lever when a month gets tight.</li>
+        <li><strong>Debt has an end date.</strong> The motorcycle loan finishes in January 2028; that Rp 800,000 a month then moves straight into the emergency fund.</li>
+        <li><strong>The surplus is not spare cash.</strong> Whatever is left at month end goes to the paused motorcycle goal first.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>RumahBudget — a self-contained household budget site. Sample figures for one fictional Indonesian family, November 2026. No network requests, no cookies, no tracking; your edits are stored only in your own browser. Works by opening <code>index.html</code> in any desktop or phone browser.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
